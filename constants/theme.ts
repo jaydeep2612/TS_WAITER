@@ -1,0 +1,26 @@
+export const WAITER_THEME = {
+  primary: "#ff6933",
+  primaryLight: "rgba(255, 105, 51, 0.1)",
+  backgroundLight: "#f8f6f5",
+  backgroundDark: "#23140f",
+  cardBgLight: "#ffffff",
+  cardBgDark: "#2d1b15",
+  textPrimary: "#181210",
+  textSecondary: "#8d6a5e",
+  textLight: "#ffffff",
+  status: {
+    available: "#10b981",
+    occupied: "#ef4444",
+    cleaning: "#f59e0b",
+  },
+  success: "#10b981",
+  warning: "#f59e0b",
+  danger: "#ef4444",
+  ui: {
+    border: "#e5e7eb",
+    borderDark: "#3a2118",
+    divider: "#e5e7eb",
+    shadow: "rgba(0,0,0,0.05)",
+    shadowDark: "rgba(0,0,0,0.4)",
+  },
+};
