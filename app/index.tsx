@@ -1,5 +1,5 @@
 import { MaterialIcons } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -18,7 +18,6 @@ import {
 import { useWaiter } from "../context/WaiterContext";
 import { logEvent } from "../utils/logger";
 
-// ─── Ann Sathi Brand Colors ───────────────────────────────────────────────────
 const ANN = {
   orange: "#fe9a54",
   red: "#f16b3f",
@@ -32,24 +31,26 @@ const ANN = {
   textSecondary: "#64748b",
   border: "#e2e8f0",
 };
-// ─────────────────────────────────────────────────────────────────────────────
 
 export default function WaiterLoginScreen() {
+  const { login, token, isReady } = useWaiter();
+
+  // 👇 BUG 1 FIXED: Auto-redirect if already logged in
+  if (isReady && token) {
+    return <Redirect href="/(tabs)/orders" />;
+  }
+
   const [staffId, setStaffId] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-
-  // 👇 NEW: State to hold the error message to display on UI
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const { login } = useWaiter();
 
   const handleLogin = async () => {
     if (loading) return;
 
     Keyboard.dismiss();
-    setErrorMessage(null); // Clear previous errors
+    setErrorMessage(null);
 
     if (!staffId.trim() || !password.trim()) {
       setErrorMessage("Please enter your Waiter ID and Password.");
@@ -63,7 +64,6 @@ export default function WaiterLoginScreen() {
     } catch (error: any) {
       logEvent("WARN", "WAITER_LOGIN_FAILED", error?.message);
 
-      // 👇 UPDATED: Show error message directly on the screen instead of Alert
       if (
         error?.status === 401 ||
         error?.status === 404 ||
@@ -96,22 +96,11 @@ export default function WaiterLoginScreen() {
           bounces={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* ── Back Button ── */}
-          <TouchableOpacity
-            style={[
-              styles.backBtn,
-              Platform.OS === "web" && ({ cursor: "pointer" } as any),
-            ]}
-            onPress={() => router.replace("/")}
-          >
-            <MaterialIcons name="arrow-back" size={24} color={ANN.darkBlue} />
-          </TouchableOpacity>
-
           {/* ── Logo & Title ── */}
           <View style={styles.headerContainer}>
             <View style={styles.logoWrapper}>
               <Image
-                source={require("../../assets/images/ann-sathi.png")}
+                source={require("../assets/images/ann-sathi.png")}
                 style={styles.logoImage}
               />
             </View>
@@ -139,7 +128,7 @@ export default function WaiterLoginScreen() {
                   value={staffId}
                   onChangeText={(text) => {
                     setStaffId(text);
-                    setErrorMessage(null); // Clear error on typing
+                    setErrorMessage(null);
                   }}
                   autoCapitalize="none"
                   keyboardType="default"
@@ -174,7 +163,7 @@ export default function WaiterLoginScreen() {
                   value={password}
                   onChangeText={(text) => {
                     setPassword(text);
-                    setErrorMessage(null); // Clear error on typing
+                    setErrorMessage(null);
                   }}
                   onSubmitEditing={handleLogin}
                   returnKeyType="done"
@@ -195,7 +184,6 @@ export default function WaiterLoginScreen() {
               </View>
             </View>
 
-            {/* 👇 NEW: Display Error Message on Screen 👇 */}
             {errorMessage ? (
               <View style={styles.errorContainer}>
                 <MaterialIcons name="error-outline" size={18} color={ANN.red} />
@@ -244,7 +232,7 @@ export default function WaiterLoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#ffffff", // Light background
+    backgroundColor: "#ffffff",
   },
   scrollContent: {
     flexGrow: 1,
@@ -255,22 +243,13 @@ const styles = StyleSheet.create({
     width: "100%",
     alignSelf: "center",
   },
-  backBtn: {
-    position: "absolute",
-    top: Platform.OS === "android" ? 40 : 10,
-    left: 16,
-    zIndex: 10,
-    padding: 8,
-    backgroundColor: ANN.blueLight,
-    borderRadius: 20,
-  },
   headerContainer: {
     alignItems: "center",
     marginBottom: 40,
     marginTop: 60,
   },
   logoWrapper: {
-    width: 120, // साइज़ थोड़ा बड़ा किया ताकि लोगो साफ़ दिखे
+    width: 120,
     height: 120,
     justifyContent: "center",
     alignItems: "center",
@@ -279,9 +258,8 @@ const styles = StyleSheet.create({
   logoImage: {
     width: "100%",
     height: "100%",
-    resizeMode: "contain", // इससे इमेज बिना कटे पूरी दिखेगी
+    resizeMode: "contain",
   },
-
   title: {
     fontSize: 28,
     fontWeight: "900",
@@ -341,8 +319,6 @@ const styles = StyleSheet.create({
     height: "100%",
     justifyContent: "center",
   },
-
-  // 👇 NEW: Error Message Styles 👇
   errorContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -360,7 +336,6 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     flex: 1,
   },
-
   loginBtn: {
     backgroundColor: ANN.darkBlue,
     height: 56,

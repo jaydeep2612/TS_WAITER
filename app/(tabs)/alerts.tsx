@@ -15,7 +15,6 @@ import {
 import { useWaiter } from "../../context/WaiterContext";
 import { logEvent } from "../../utils/logger";
 
-// ─── Ann Sathi Brand Colors ───────────────────────────────────────────────────
 const ANN = {
   orange: "#fe9a54",
   red: "#f16b3f",
@@ -26,7 +25,6 @@ const ANN = {
   blueLight: "#eef2fb",
   darkBlueLight: "#e8ecf7",
 };
-// ─────────────────────────────────────────────────────────────────────────────
 
 if (
   Platform.OS === "android" &&
@@ -45,7 +43,7 @@ interface WaiterAlert {
 }
 
 export default function WaiterAlertsScreen() {
-  const { waiter, lastAlertPayload } = useWaiter();
+  const { waiter, lastAlertPayload, resetAlertBadge } = useWaiter(); // 👈 Added resetAlertBadge
   const [alerts, setAlerts] = useState<WaiterAlert[]>([]);
 
   useEffect(() => {
@@ -85,7 +83,12 @@ export default function WaiterAlertsScreen() {
 
   const handleResolveAlert = (id: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setAlerts((prev) => prev.filter((alert) => alert.id !== id));
+    setAlerts((prev) => {
+      const updated = prev.filter((alert) => alert.id !== id);
+      // 👇 BUG 2 FIXED: Wipe badge if all alerts are cleared
+      if (updated.length === 0) resetAlertBadge();
+      return updated;
+    });
     logEvent("INFO", "ALERT_RESOLVED", { alertId: id });
   };
 
@@ -146,9 +149,8 @@ export default function WaiterAlertsScreen() {
 
   return (
     <View style={styles.mainWrapper}>
-      {/* ─── BACKGROUND IMAGE & GLASS OVERLAY ─── */}
       <Image
-        source={require("../../../assets/images/bg.png")}
+        source={require("../../assets/images/bg.png")}
         style={styles.bgImage}
       />
       <View style={styles.bgOverlay} />
@@ -192,11 +194,7 @@ export default function WaiterAlertsScreen() {
 }
 
 const styles = StyleSheet.create({
-  // ── BACKGROUND STYLES ──
-  mainWrapper: {
-    flex: 1,
-    backgroundColor: "#ffffff",
-  },
+  mainWrapper: { flex: 1, backgroundColor: "#ffffff" },
   bgImage: {
     ...StyleSheet.absoluteFillObject,
     width: "100%",
@@ -206,17 +204,9 @@ const styles = StyleSheet.create({
   },
   bgOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(248, 250, 252, 0.85)", // Glass effect
+    backgroundColor: "rgba(248, 250, 252, 0.85)",
   },
-
-  container: {
-    flex: 1,
-    maxWidth: 600,
-    width: "100%",
-    alignSelf: "center",
-  },
-
-  // ── HEADER ──
+  container: { flex: 1, maxWidth: 600, width: "100%", alignSelf: "center" },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -228,19 +218,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "rgba(42, 71, 149, 0.1)",
   },
-  headerTitle: {
-    fontSize: 26,
-    fontWeight: "900",
-    color: ANN.darkBlue,
-  },
+  headerTitle: { fontSize: 26, fontWeight: "900", color: ANN.darkBlue },
   headerSubtitle: {
     fontSize: 14,
     color: "#64748b",
     marginTop: 2,
     fontWeight: "600",
   },
-
-  // ── EMPTY STATE ──
   emptyState: {
     flex: 1,
     justifyContent: "center",
@@ -264,15 +248,8 @@ const styles = StyleSheet.create({
     color: ANN.darkBlue,
     marginBottom: 8,
   },
-  emptySub: {
-    fontSize: 15,
-    color: "#64748b",
-    textAlign: "center",
-  },
-
+  emptySub: { fontSize: 15, color: "#64748b", textAlign: "center" },
   listContent: { padding: 16, paddingBottom: 100 },
-
-  // ── ALERT CARD (GLASS UI) ──
   alertCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -297,10 +274,9 @@ const styles = StyleSheet.create({
   },
   alertCardUrgent: {
     borderLeftColor: ANN.red,
-    backgroundColor: "rgba(255, 240, 235, 0.9)", // Light red/orange tint
+    backgroundColor: "rgba(255, 240, 235, 0.9)",
     borderColor: "rgba(241, 107, 63, 0.3)",
   },
-
   alertIconBox: {
     width: 48,
     height: 48,
@@ -310,10 +286,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginRight: 16,
   },
-  alertIconBoxUrgent: {
-    backgroundColor: "rgba(241, 107, 63, 0.15)",
-  },
-
+  alertIconBoxUrgent: { backgroundColor: "rgba(241, 107, 63, 0.15)" },
   alertContent: { flex: 1 },
   alertTitle: {
     fontSize: 16,
@@ -334,12 +307,11 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginLeft: 4,
   },
-
   resolveBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#10b981", // Success Green
+    backgroundColor: "#10b981",
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 12,

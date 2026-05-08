@@ -17,7 +17,6 @@ import { useWaiter } from "../../context/WaiterContext";
 import { WaiterService } from "../../services/waiter.service";
 import { logEvent } from "../../utils/logger";
 
-// ─── Ann Sathi Brand Colors ───────────────────────────────────────────────────
 const ANN = {
   orange: "#fe9a54",
   red: "#f16b3f",
@@ -28,10 +27,9 @@ const ANN = {
   blueLight: "#eef2fb",
   darkBlueLight: "#e8ecf7",
 };
-// ─────────────────────────────────────────────────────────────────────────────
 
 export default function WaiterOrdersScreen() {
-  const { token, ordersReadyCount } = useWaiter();
+  const { token, ordersReadyCount, decrementOrderBadge } = useWaiter(); // 👈 Added decrementOrderBadge
 
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +38,6 @@ export default function WaiterOrdersScreen() {
 
   const refreshTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 🔥 Fetch Orders Logic (Smart Rush-Hour Sorting)
   const fetchOrders = useCallback(async () => {
     if (!token) return;
     try {
@@ -51,11 +48,8 @@ export default function WaiterOrdersScreen() {
               ["pending", "placed", "preparing", "ready"].includes(o.status),
             )
             .sort((a, b) => {
-              // 1. READY orders ALWAYS float to the absolute top
               if (a.status === "ready" && b.status !== "ready") return -1;
               if (b.status === "ready" && a.status !== "ready") return 1;
-
-              // 2. Otherwise, sort by oldest (longest waiting) first
               return (
                 new Date(a.updated_at).getTime() -
                 new Date(b.updated_at).getTime()
@@ -103,6 +97,7 @@ export default function WaiterOrdersScreen() {
     try {
       await WaiterService.orders.serve(orderId, token);
       setOrders((prev) => prev.filter((o) => o.id !== orderId));
+      decrementOrderBadge(); // 👇 BUG 2 FIXED: Drop the order badge counter down by 1
     } catch (error: any) {
       logEvent("ERROR", "MARK_SERVED_FAILED", error.message);
       Alert.alert("Error", "Could not mark order as served. Please try again.");
@@ -133,7 +128,6 @@ export default function WaiterOrdersScreen() {
       item.customer_name || item.session?.customer_name || "Guest";
     const displayStatus = item.status ? item.status.toUpperCase() : "FRESH";
 
-    // 🔥 Check if the order is actually ready to be served
     const isReadyToServe = item.status === "ready";
 
     return (
@@ -141,7 +135,7 @@ export default function WaiterOrdersScreen() {
         style={[
           styles.card,
           isUrgent && styles.cardUrgent,
-          !isReadyToServe && styles.cardMuted, // Dim the card if it's still in the kitchen
+          !isReadyToServe && styles.cardMuted,
         ]}
       >
         <View style={styles.cardHeader}>
@@ -180,8 +174,8 @@ export default function WaiterOrdersScreen() {
               styles.statusBadge,
               {
                 backgroundColor: isReadyToServe
-                  ? "rgba(16, 185, 129, 0.15)" // Greenish for Ready
-                  : ANN.orangeLight, // Orange for Kitchen
+                  ? "rgba(16, 185, 129, 0.15)"
+                  : ANN.orangeLight,
               },
             ]}
           >
@@ -233,7 +227,6 @@ export default function WaiterOrdersScreen() {
           </View>
         )}
 
-        {/* 🔥 Contextual Action Area */}
         {isReadyToServe ? (
           <TouchableOpacity
             style={[styles.serveBtn, isServing && { opacity: 0.7 }]}
@@ -265,9 +258,8 @@ export default function WaiterOrdersScreen() {
 
   return (
     <View style={styles.mainWrapper}>
-      {/* ─── BACKGROUND IMAGE & GLASS OVERLAY ─── */}
       <Image
-        source={require("../../../assets/images/bg.png")}
+        source={require("../../assets/images/bg.png")}
         style={styles.bgImage}
       />
       <View style={styles.bgOverlay} />
@@ -330,11 +322,7 @@ export default function WaiterOrdersScreen() {
 }
 
 const styles = StyleSheet.create({
-  // ── BACKGROUND STYLES ──
-  mainWrapper: {
-    flex: 1,
-    backgroundColor: "#ffffff",
-  },
+  mainWrapper: { flex: 1, backgroundColor: "#ffffff" },
   bgImage: {
     ...StyleSheet.absoluteFillObject,
     width: "100%",
@@ -344,16 +332,9 @@ const styles = StyleSheet.create({
   },
   bgOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(248, 250, 252, 0.85)", // Glass overlay
+    backgroundColor: "rgba(248, 250, 252, 0.85)",
   },
-  container: {
-    flex: 1,
-    maxWidth: 600,
-    width: "100%",
-    alignSelf: "center",
-  },
-
-  // ── HEADER ──
+  container: { flex: 1, maxWidth: 600, width: "100%", alignSelf: "center" },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -365,11 +346,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "rgba(42, 71, 149, 0.1)",
   },
-  headerTitle: {
-    fontSize: 26,
-    fontWeight: "900",
-    color: ANN.darkBlue,
-  },
+  headerTitle: { fontSize: 26, fontWeight: "900", color: ANN.darkBlue },
   headerSubtitle: {
     fontSize: 14,
     color: "#64748b",
@@ -386,8 +363,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(42, 71, 149, 0.15)",
   },
-
-  // ── EMPTY STATE ──
   centerState: {
     flex: 1,
     justifyContent: "center",
@@ -411,15 +386,8 @@ const styles = StyleSheet.create({
     color: ANN.darkBlue,
     marginBottom: 8,
   },
-  emptySub: {
-    fontSize: 15,
-    color: "#64748b",
-    textAlign: "center",
-  },
-
+  emptySub: { fontSize: 15, color: "#64748b", textAlign: "center" },
   listContent: { padding: 16, paddingBottom: 100 },
-
-  // ── ORDER CARD (GLASS UI) ──
   card: {
     backgroundColor: "rgba(255, 255, 255, 0.8)",
     borderRadius: 16,
@@ -440,11 +408,10 @@ const styles = StyleSheet.create({
   },
   cardMuted: { opacity: 0.85, backgroundColor: "rgba(248, 250, 252, 0.7)" },
   cardUrgent: {
-    borderColor: "rgba(241, 107, 63, 0.4)", // Orange/Red subtle border
+    borderColor: "rgba(241, 107, 63, 0.4)",
     borderLeftWidth: 5,
     borderLeftColor: ANN.red,
   },
-
   cardHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -466,33 +433,21 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tableBadgeText: { color: "#fff", fontWeight: "900", fontSize: 16 },
-
-  orderIdText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#1e293b",
-  },
+  orderIdText: { fontSize: 14, fontWeight: "800", color: "#1e293b" },
   timeText: { fontSize: 12, color: "#64748b", marginTop: 2, fontWeight: "600" },
-
   statusBadge: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8 },
   statusText: { fontSize: 11, fontWeight: "900", letterSpacing: 0.5 },
-
-  // ── ITEMS LIST ──
   itemsContainer: { gap: 12, marginBottom: 16 },
   itemRow: { flexDirection: "row", alignItems: "flex-start" },
   itemQty: {
     fontSize: 15,
     fontWeight: "900",
-    color: ANN.red, // Orange/Red Qty
+    color: ANN.red,
     width: 28,
     marginRight: 8,
     marginTop: 2,
   },
-  itemName: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: ANN.darkBlue, // Dark Blue Item Name
-  },
+  itemName: { fontSize: 16, fontWeight: "700", color: ANN.darkBlue },
   itemNote: {
     fontSize: 13,
     color: ANN.orange,
@@ -500,7 +455,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontWeight: "500",
   },
-
   orderNoteBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -518,10 +472,8 @@ const styles = StyleSheet.create({
     flex: 1,
     fontWeight: "600",
   },
-
-  // ── ACTION BUTTONS ──
   serveBtn: {
-    backgroundColor: ANN.red, // Primary Action (Orange/Red)
+    backgroundColor: ANN.red,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
@@ -540,7 +492,6 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: 0.5,
   },
-
   kitchenStatusBox: {
     flexDirection: "row",
     justifyContent: "center",

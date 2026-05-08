@@ -234,7 +234,7 @@ export default function WaiterTablesScreen() {
     <View style={styles.mainWrapper}>
       {/* ─── BACKGROUND IMAGE & GLASS OVERLAY ─── */}
       <Image
-        source={require("../../../assets/images/bg.png")}
+        source={require("../../assets/images/bg.png")}
         style={styles.bgImage}
       />
       <View style={styles.bgOverlay} />

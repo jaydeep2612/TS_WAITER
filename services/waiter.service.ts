@@ -5,14 +5,17 @@ export const WaiterService = {
     login: async (staffId: string, password: string) => {
       return apiCall("/waiter/login", {
         method: "POST",
-        // 🔥 FIX: Changed 'staff_id' to 'email' to match your Laravel Controller
         body: JSON.stringify({ email: staffId, password }),
       });
     },
   },
   profile: {
     get: async (token: string) =>
-      apiCall("/user", { method: "GET", headers: authHeaders(token) }),
+      // 👇 BUG 3 FIXED: Changed "/user" to "/waiter/profile"
+      apiCall("/waiter/profile", {
+        method: "GET",
+        headers: authHeaders(token),
+      }),
   },
   orders: {
     ready: async (token: string) =>

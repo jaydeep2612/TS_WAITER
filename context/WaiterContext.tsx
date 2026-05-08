@@ -45,7 +45,7 @@ interface WaiterUser {
   restaurant_id: number;
   branch_id?: number | null;
   role: string;
-  total_served?: number; // 👈 ADDED THIS
+  total_served?: number;
 }
 
 interface TableUpdatePayload {
@@ -78,7 +78,9 @@ interface WaiterContextType {
   toggleShift: () => Promise<void>;
   connectSocket: () => void;
   disconnectSocket: () => void;
-  refreshProfile: () => Promise<void>; // 👈 EXPORTED NEW FUNCTION
+  refreshProfile: () => Promise<void>;
+  resetAlertBadge: () => void; // 👈 BUG 2 FIXED: Modifiers added
+  decrementOrderBadge: () => void; // 👈 BUG 2 FIXED: Modifiers added
 }
 
 const WaiterContext = createContext<WaiterContextType | undefined>(undefined);
@@ -99,8 +101,12 @@ export function WaiterProvider({ children }: { children: React.ReactNode }) {
 
   const echoRef = useRef<any>(null);
   const socketStateRef = useRef(false);
-  const reconnectAttempts = useRef(0);
   const processedEvents = useRef<Map<string, number>>(new Map());
+
+  // 👇 Actions for Badges
+  const resetAlertBadge = () => setAlertsCount(0);
+  const decrementOrderBadge = () =>
+    setOrdersReadyCount((prev) => Math.max(0, prev - 1));
 
   const trackEvent = (eventId: string) => {
     const now = Date.now();
@@ -196,20 +202,13 @@ export function WaiterProvider({ children }: { children: React.ReactNode }) {
         const isConn = states.current === "connected";
         setSocketConnected(isConn);
         socketStateRef.current = isConn;
-        if (isConn) reconnectAttempts.current = 0;
       },
     );
 
+    // 👇 BUG 4 FIXED: Removed manual setTimeouts for reconnecting to stop memory leak
     echoRef.current.connector.pusher.connection.bind("disconnected", () => {
       setSocketConnected(false);
       socketStateRef.current = false;
-      if (shiftActive && token) {
-        reconnectAttempts.current++;
-        setTimeout(
-          () => connectSocket(),
-          Math.min(3000 * reconnectAttempts.current, 15000),
-        );
-      }
     });
 
     const ordersChannel = echoRef.current.private(
@@ -331,7 +330,6 @@ export function WaiterProvider({ children }: { children: React.ReactNode }) {
     await Storage.setItemAsync("waiter_shift_active", String(newState));
   };
 
-  // 👇 NEW: Safe Profile Refresh Function
   const refreshProfile = async () => {
     if (!token) return;
     try {
@@ -359,7 +357,9 @@ export function WaiterProvider({ children }: { children: React.ReactNode }) {
       toggleShift,
       connectSocket,
       disconnectSocket,
-      refreshProfile, // 👈 Included in Context
+      refreshProfile,
+      resetAlertBadge,
+      decrementOrderBadge,
     }),
     [
       token,
