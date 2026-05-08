@@ -45,7 +45,7 @@ interface WaiterUser {
   restaurant_id: number;
   branch_id?: number | null;
   role: string;
-  total_served?: number;
+  total_served?: number; // 👈 ADDED THIS
 }
 
 interface TableUpdatePayload {
@@ -78,7 +78,7 @@ interface WaiterContextType {
   toggleShift: () => Promise<void>;
   connectSocket: () => void;
   disconnectSocket: () => void;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: () => Promise<void>; // 👈 EXPORTED NEW FUNCTION
 }
 
 const WaiterContext = createContext<WaiterContextType | undefined>(undefined);
@@ -331,6 +331,7 @@ export function WaiterProvider({ children }: { children: React.ReactNode }) {
     await Storage.setItemAsync("waiter_shift_active", String(newState));
   };
 
+  // 👇 NEW: Safe Profile Refresh Function
   const refreshProfile = async () => {
     if (!token) return;
     try {
@@ -358,7 +359,7 @@ export function WaiterProvider({ children }: { children: React.ReactNode }) {
       toggleShift,
       connectSocket,
       disconnectSocket,
-      refreshProfile,
+      refreshProfile, // 👈 Included in Context
     }),
     [
       token,
