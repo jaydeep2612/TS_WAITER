@@ -1,7 +1,19 @@
 import { Stack } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
-import { WAITER_THEME } from "../constants/theme";
 import { WaiterProvider, useWaiter } from "../context/WaiterContext";
+
+// ─── Ann Sathi Brand Colors ───────────────────────────────────────────────────
+const ANN = {
+  orange: "#fe9a54",
+  red: "#f16b3f",
+  blue: "#456aba",
+  darkBlue: "#2a4795",
+  orangeLight: "#fff4ec",
+  redLight: "#fff0eb",
+  blueLight: "#eef2fb",
+  darkBlueLight: "#e8ecf7",
+};
+// ─────────────────────────────────────────────────────────────────────────────
 
 function AppHydrationGuard() {
   const { isReady } = useWaiter();
@@ -12,12 +24,12 @@ function AppHydrationGuard() {
       <View
         style={{
           flex: 1,
-          backgroundColor: WAITER_THEME.backgroundDark,
+          backgroundColor: "#ffffff", // Updated to match light theme
           justifyContent: "center",
           alignItems: "center",
         }}
       >
-        <ActivityIndicator size="large" color={WAITER_THEME.primary} />
+        <ActivityIndicator size="large" color={ANN.orange} />
       </View>
     );
   }

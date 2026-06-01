@@ -11,7 +11,6 @@ export const WaiterService = {
   },
   profile: {
     get: async (token: string) =>
-      // 👇 BUG 3 FIXED: Changed "/user" to "/waiter/profile"
       apiCall("/waiter/profile", {
         method: "GET",
         headers: authHeaders(token),
@@ -23,12 +22,13 @@ export const WaiterService = {
         method: "GET",
         headers: authHeaders(token),
       }),
-    serve: async (orderId: number, token: string) =>
+    // 👇 FIX: Allow string | number for orderId
+    serve: async (orderId: number | string, token: string) =>
       apiCall(`/waiter/orders/${orderId}/serve`, {
         method: "POST",
         headers: authHeaders(token),
       }),
-    acknowledge: async (orderId: number, token: string) =>
+    acknowledge: async (orderId: number | string, token: string) =>
       apiCall(`/waiter/orders/${orderId}/acknowledge`, {
         method: "POST",
         headers: authHeaders(token),
@@ -37,7 +37,9 @@ export const WaiterService = {
   tables: {
     list: async (token: string) =>
       apiCall("/waiter/tables", { headers: authHeaders(token) }),
-    updateStatus: async (id: number, status: string, token: string) =>
+
+    // 👇 FIX: Allow string | number for table id
+    updateStatus: async (id: number | string, status: string, token: string) =>
       apiCall(`/waiter/tables/${id}/status`, {
         method: "POST",
         body: JSON.stringify({ status }),

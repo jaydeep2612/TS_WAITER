@@ -79,8 +79,9 @@ interface WaiterContextType {
   connectSocket: () => void;
   disconnectSocket: () => void;
   refreshProfile: () => Promise<void>;
-  resetAlertBadge: () => void; // 👈 BUG 2 FIXED: Modifiers added
-  decrementOrderBadge: () => void; // 👈 BUG 2 FIXED: Modifiers added
+  resetAlertBadge: () => void;
+  decrementOrderBadge: () => void;
+  syncOrderBadge: (count: number) => void;
 }
 
 const WaiterContext = createContext<WaiterContextType | undefined>(undefined);
@@ -103,10 +104,10 @@ export function WaiterProvider({ children }: { children: React.ReactNode }) {
   const socketStateRef = useRef(false);
   const processedEvents = useRef<Map<string, number>>(new Map());
 
-  // 👇 Actions for Badges
   const resetAlertBadge = () => setAlertsCount(0);
   const decrementOrderBadge = () =>
     setOrdersReadyCount((prev) => Math.max(0, prev - 1));
+  const syncOrderBadge = (count: number) => setOrdersReadyCount(count);
 
   const trackEvent = (eventId: string) => {
     const now = Date.now();
@@ -205,7 +206,6 @@ export function WaiterProvider({ children }: { children: React.ReactNode }) {
       },
     );
 
-    // 👇 BUG 4 FIXED: Removed manual setTimeouts for reconnecting to stop memory leak
     echoRef.current.connector.pusher.connection.bind("disconnected", () => {
       setSocketConnected(false);
       socketStateRef.current = false;
@@ -360,6 +360,7 @@ export function WaiterProvider({ children }: { children: React.ReactNode }) {
       refreshProfile,
       resetAlertBadge,
       decrementOrderBadge,
+      syncOrderBadge,
     }),
     [
       token,

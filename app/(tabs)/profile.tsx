@@ -61,7 +61,7 @@ export default function WaiterProfileScreen() {
     if (Platform.OS === "web") {
       const confirmed = window.confirm("Are you sure you want to log out?");
       if (confirmed) {
-        logout().then(() => router.replace("/(waiter)/login" as any));
+        logout().then(() => router.replace("/" as any));
       }
       return;
     }
@@ -73,7 +73,7 @@ export default function WaiterProfileScreen() {
         style: "destructive",
         onPress: async () => {
           await logout();
-          router.replace("/(waiter)/login" as any);
+          router.replace("/" as any);
         },
       },
     ]);

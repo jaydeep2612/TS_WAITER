@@ -29,7 +29,8 @@ const ANN = {
 };
 
 export default function WaiterOrdersScreen() {
-  const { token, ordersReadyCount, decrementOrderBadge } = useWaiter(); // 👈 Added decrementOrderBadge
+  const { token, ordersReadyCount, decrementOrderBadge, syncOrderBadge } =
+    useWaiter();
 
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,9 +45,7 @@ export default function WaiterOrdersScreen() {
       const data = await WaiterService.orders.ready(token);
       const activeOrders = Array.isArray(data)
         ? data
-            .filter((o) =>
-              ["pending", "placed", "preparing", "ready"].includes(o.status),
-            )
+            .filter((o) => ["pending", "preparing", "ready"].includes(o.status))
             .sort((a, b) => {
               if (a.status === "ready" && b.status !== "ready") return -1;
               if (b.status === "ready" && a.status !== "ready") return 1;
@@ -57,6 +56,10 @@ export default function WaiterOrdersScreen() {
             })
         : [];
       setOrders(activeOrders);
+
+      if (syncOrderBadge) {
+        syncOrderBadge(activeOrders.filter((o) => o.status === "ready").length);
+      }
     } catch (error: any) {
       logEvent("ERROR", "FETCH_READY_ORDERS_FAILED", error.message);
     } finally {
@@ -97,7 +100,7 @@ export default function WaiterOrdersScreen() {
     try {
       await WaiterService.orders.serve(orderId, token);
       setOrders((prev) => prev.filter((o) => o.id !== orderId));
-      decrementOrderBadge(); // 👇 BUG 2 FIXED: Drop the order badge counter down by 1
+      decrementOrderBadge();
     } catch (error: any) {
       logEvent("ERROR", "MARK_SERVED_FAILED", error.message);
       Alert.alert("Error", "Could not mark order as served. Please try again.");
@@ -119,15 +122,22 @@ export default function WaiterOrdersScreen() {
       new Date().getTime() - new Date(item.updated_at).getTime() > 10 * 60000;
     const isServing = servingId === item.id;
 
-    const displayTable =
-      item.table_number ||
-      item.table?.table_number ||
-      item.session?.restaurant_table_id ||
-      "?";
-    const displayCustomer =
-      item.customer_name || item.session?.customer_name || "Guest";
-    const displayStatus = item.status ? item.status.toUpperCase() : "FRESH";
+    // 👇 FIX: Use the detailed serviceType logic for Parcels, Rooms, and Tables
+    const serviceType = item.service_type || "dine_in";
+    const isParcel = serviceType === "parcel";
+    const isRoom = serviceType === "room_service";
 
+    let displayLocation = "Unknown";
+    if (isParcel) {
+      displayLocation = `🛍️ P-Queue (${item.table_number || "Counter"})`;
+    } else if (isRoom) {
+      displayLocation = `🚪 Room ${item.table_number || "?"}`;
+    } else {
+      displayLocation = `Table ${item.table_number || "?"}`;
+    }
+
+    const displayCustomer = item.customer_name || "Guest";
+    const displayStatus = item.status ? item.status.toUpperCase() : "FRESH";
     const isReadyToServe = item.status === "ready";
 
     return (
@@ -147,7 +157,7 @@ export default function WaiterOrdersScreen() {
                 !isReadyToServe && { backgroundColor: ANN.blue },
               ]}
             >
-              <Text style={styles.tableBadgeText}>Table {displayTable}</Text>
+              <Text style={styles.tableBadgeText}>{displayLocation}</Text>
             </View>
             <View>
               <Text style={styles.orderIdText}>
@@ -192,28 +202,69 @@ export default function WaiterOrdersScreen() {
           </View>
         </View>
 
-        <View style={styles.itemsContainer}>
+        {/* Scrollable Items List */}
+        <View
+          style={[
+            styles.itemsContainer,
+            { maxHeight: 120, overflow: "scroll" },
+          ]}
+        >
           {Array.isArray(item.items) &&
-            item.items.map((orderItem: any, index: number) => (
-              <View key={orderItem.id || index} style={styles.itemRow}>
-                <Text
-                  style={[
-                    styles.itemQty,
-                    !isReadyToServe && { color: "#64748b" },
-                  ]}
+            item.items.map((orderItem: any, index: number) => {
+              // 👇 FIX: Safely parse quantity to show OOS if 0
+              const qty = Number(orderItem.quantity) || 0;
+              const isItemRemoved = qty === 0;
+
+              return (
+                <View
+                  key={orderItem.id || index}
+                  style={[styles.itemRow, isItemRemoved && { opacity: 0.6 }]}
                 >
-                  {orderItem.quantity}x
-                </Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.itemName}>
-                    {orderItem.menu_item?.name || orderItem.item_name}
-                  </Text>
-                  {orderItem.notes && (
-                    <Text style={styles.itemNote}>Note: {orderItem.notes}</Text>
+                  {isItemRemoved ? (
+                    <Text
+                      style={{
+                        color: ANN.red,
+                        fontWeight: "900",
+                        width: 28,
+                        marginRight: 8,
+                        marginTop: 2,
+                      }}
+                    >
+                      OOS
+                    </Text>
+                  ) : (
+                    <Text
+                      style={[
+                        styles.itemQty,
+                        !isReadyToServe && { color: "#64748b" },
+                      ]}
+                    >
+                      {qty}x
+                    </Text>
                   )}
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={[
+                        styles.itemName,
+                        isItemRemoved && {
+                          textDecorationLine: "line-through",
+                          color: "#64748b",
+                        },
+                      ]}
+                    >
+                      {orderItem.menu_item?.name ||
+                        orderItem.item_name ||
+                        "Custom Item"}
+                    </Text>
+                    {orderItem.notes && !isItemRemoved && (
+                      <Text style={styles.itemNote}>
+                        Note: {orderItem.notes}
+                      </Text>
+                    )}
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
         </View>
 
         {item.notes && (

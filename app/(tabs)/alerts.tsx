@@ -40,10 +40,11 @@ interface WaiterAlert {
   customerName: string;
   timestamp: Date;
   status: "active" | "resolved";
+  serviceType?: string;
 }
 
 export default function WaiterAlertsScreen() {
-  const { waiter, lastAlertPayload, resetAlertBadge } = useWaiter(); // 👈 Added resetAlertBadge
+  const { waiter, lastAlertPayload, resetAlertBadge } = useWaiter();
   const [alerts, setAlerts] = useState<WaiterAlert[]>([]);
 
   useEffect(() => {
@@ -59,6 +60,8 @@ export default function WaiterAlertsScreen() {
         const isDuplicate = prev.some((a) => a.id === lastAlertPayload.eventId);
         if (isDuplicate) return prev;
 
+        const serviceType = lastAlertPayload.service_type || "table";
+
         const newAlert: WaiterAlert = {
           id: lastAlertPayload.eventId,
           type: "call_waiter",
@@ -66,6 +69,7 @@ export default function WaiterAlertsScreen() {
           customerName: lastAlertPayload.customerName,
           timestamp: new Date(),
           status: "active",
+          serviceType: serviceType,
         };
 
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -85,7 +89,6 @@ export default function WaiterAlertsScreen() {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setAlerts((prev) => {
       const updated = prev.filter((alert) => alert.id !== id);
-      // 👇 BUG 2 FIXED: Wipe badge if all alerts are cleared
       if (updated.length === 0) resetAlertBadge();
       return updated;
     });
@@ -104,6 +107,18 @@ export default function WaiterAlertsScreen() {
     const isUrgent =
       new Date().getTime() - item.timestamp.getTime() > 5 * 60000;
 
+    const isParcel = item.serviceType === "parcel";
+    const isRoom =
+      item.serviceType === "room_service" || item.serviceType === "room";
+
+    // Dynamic Badge Styling
+    const badgeColor = isParcel ? ANN.orange : isRoom ? ANN.blue : ANN.darkBlue;
+    const badgeBg = isParcel
+      ? ANN.orangeLight
+      : isRoom
+        ? ANN.blueLight
+        : ANN.darkBlueLight;
+
     return (
       <View style={[styles.alertCard, isUrgent && styles.alertCardUrgent]}>
         <View
@@ -117,9 +132,26 @@ export default function WaiterAlertsScreen() {
         </View>
 
         <View style={styles.alertContent}>
+          {/* Badge for clear identification */}
+          <View style={[styles.typeBadge, { backgroundColor: badgeBg }]}>
+            <Text style={[styles.typeBadgeText, { color: badgeColor }]}>
+              {isParcel
+                ? "🛍️ PARCEL"
+                : isRoom
+                  ? "🚪 ROOM SERVICE"
+                  : "🍽️ TABLE SERVICE"}
+            </Text>
+          </View>
+
           <Text style={styles.alertTitle}>
-            Table {item.tableNumber} needs assistance
+            {isParcel
+              ? `Counter ${item.tableNumber}`
+              : isRoom
+                ? `Room ${item.tableNumber}`
+                : `Table ${item.tableNumber}`}{" "}
+            needs assistance
           </Text>
+
           <View
             style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}
           >
@@ -194,6 +226,18 @@ export default function WaiterAlertsScreen() {
 }
 
 const styles = StyleSheet.create({
+  typeBadge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    marginBottom: 4,
+  },
+  typeBadgeText: {
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
   mainWrapper: { flex: 1, backgroundColor: "#ffffff" },
   bgImage: {
     ...StyleSheet.absoluteFillObject,
